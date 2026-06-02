@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse — The Nightlife Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080809;--surface:#111114;--surface2:#1a1a1f;--border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.11);--text:#f0f0f2;--muted:#6b6b75;--hint:#333338;--accent:#c8f135;--accent-text:#0a0a0a;--r:10px;--r-lg:16px;--r-xl:22px;--r-pill:100px;--purple:#9b8cff;--orange:#ff6b35;--teal:#00d4a0;--pink:#ff5fa0;--amber:#ffb830}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;display:flex;justify-content:center}
+.shell{width:100%;max-width:430px;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column}
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden;height:100dvh}
+.screen.active{display:flex}
+.scroll-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.scroll-body::-webkit-scrollbar{display:none}
+
+/* TOPBAR */
+.topbar{padding:16px 18px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-bottom:0.5px solid var(--border)}
+.brand-mark{display:flex;align-items:center;gap:3px}
+.brand-name{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);letter-spacing:-1px}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pr 2s ease-in-out infinite;margin-left:3px;align-self:center}
+@keyframes pr{0%,100%{box-shadow:0 0 0 0 rgba(200,241,53,.5)}50%{box-shadow:0 0 0 7px rgba(200,241,53,0)}}
+.brand-sub{font-size:10px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:1px;font-family:'Syne',sans-serif}
+.icon-btn{width:36px;height:36px;border:0.5px solid var(--border2);border-radius:var(--r);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);background:var(--surface);font-size:16px;flex-shrink:0}
+.avatar-circle{width:34px;height:34px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--accent-text);cursor:pointer;flex-shrink:0}
+
+/* CITY + CHIPS */
+.city-row{padding:10px 18px 6px;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+.city-row::-webkit-scrollbar{display:none}
+.city-chip{padding:5px 13px;border-radius:var(--r-pill);font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;border:0.5px solid var(--border2);background:var(--surface);color:var(--muted);font-family:'Syne',sans-serif;text-transform:uppercase;letter-spacing:.5px;transition:all .15s}
+.city-chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.chips{padding:8px 18px 6px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+.chips::-webkit-scrollbar{display:none}
+.chip{padding:5px 12px;border-radius:var(--r-pill);font-size:11px;font-weight:500;white-space:nowrap;cursor:pointer;border:0.5px solid var(--border2);background:var(--surface);color:var(--muted);transition:all .15s}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:600}
+
+/* SECTION */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 8px;flex-shrink:0}
+.sec-hdr h3{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.5px}
+
+/* EVENT CARDS */
+.event-list{padding:0 18px 80px;display:flex;flex-direction:column;gap:8px}
+.ecard{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:border-color .15s,transform .12s}
+.ecard:active{transform:scale(.99)}
+.ecard-top{display:flex}
+.ethumb{width:72px;min-height:88px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;overflow:hidden;position:relative}
+.ethumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.ethumb-emoji{position:relative;z-index:1}
+.einfo{padding:9px 11px;flex:1;min-width:0}
+.etag{font-size:9px;padding:2px 7px;border-radius:var(--r-pill);display:inline-flex;margin-bottom:4px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;font-family:'Syne',sans-serif}
+.ename{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emeta{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-bottom:2px}
+.ecard-bottom{border-top:0.5px solid var(--border);padding:8px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cpills{display:flex;gap:5px;flex-wrap:wrap}
+.cpill{font-size:9px;padding:3px 7px;border-radius:var(--r-pill);font-weight:600;white-space:nowrap}
+.cpill-free{background:rgba(0,212,160,.1);color:var(--teal)}
+.cpill-entry{background:rgba(255,107,53,.1);color:var(--orange)}
+.cpill-card{background:rgba(155,140,255,.12);color:var(--purple)}
+.cpill-pre{background:rgba(255,184,48,.1);color:var(--amber)}
+.cpill-verified{background:rgba(200,241,53,.1);color:var(--accent)}
+.chat-preview{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);padding:6px 11px;border-top:0.5px solid var(--border);cursor:pointer}
+.chat-preview:hover{color:var(--accent)}
+.chat-count{background:var(--accent);color:var(--accent-text);font-size:8px;font-weight:700;padding:1px 5px;border-radius:var(--r-pill);font-family:'Syne',sans-serif}
+.ig-btn{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);text-decoration:none;border:0.5px solid var(--border2);padding:4px 8px;border-radius:var(--r-pill);background:var(--surface2);white-space:nowrap}
+
+/* EMPTY */
+.empty-state{padding:48px 18px;text-align:center}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.empty-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px}
+.empty-sub{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+.empty-btn{background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--r);padding:11px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif}
+
+/* DETAIL */
+.detail-hero{height:180px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;overflow:hidden}
+.detail-hero img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.detail-hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(8,8,9,.8) 0%,transparent 60%);z-index:1}
+.back-btn{position:absolute;top:14px;left:14px;width:34px;height:34px;background:rgba(0,0,0,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:white;border:0.5px solid rgba(255,255,255,.15);z-index:3;font-size:18px;flex-shrink:0}
+.detail-emoji{position:relative;z-index:1;font-size:64px}
+.detail-body{padding:16px 18px}
+.detail-genre{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-family:'Syne',sans-serif;display:inline-block;padding:3px 9px;border-radius:var(--r-pill)}
+.detail-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--text);letter-spacing:-0.5px;line-height:1.2;margin-bottom:4px}
+.detail-sub{font-size:12px;color:var(--muted);margin-bottom:14px}
+.detail-row{display:flex;align-items:flex-start;gap:10px;font-size:12px;color:var(--muted);margin-bottom:9px}
+.detail-row-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+.divider{height:0.5px;background:var(--border);margin:14px 0}
+.about-text{font-size:12px;color:var(--muted);line-height:1.75}
+.ig-detail-btn{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);text-decoration:none;border:0.5px solid var(--border2);padding:10px 14px;border-radius:var(--r);background:var(--surface2);margin-top:4px}
+.chat-open-btn{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--r);padding:12px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;margin-top:8px;width:100%;font-family:'Syne',sans-serif;transition:border-color .15s}
+.chat-open-btn:hover{border-color:var(--accent);color:var(--accent)}
+.ticket-bar{padding:12px 18px 24px;border-top:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);flex-shrink:0}
+.ticket-price{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);letter-spacing:-1px}
+.ticket-price span{font-size:11px;font-weight:400;color:var(--muted);font-family:'DM Sans',sans-serif;letter-spacing:0}
+.ticket-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.buy-btn{background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--r);padding:13px 22px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;text-transform:uppercase;letter-spacing:.5px}
+
+/* CHAT */
+.chat-topbar{padding:12px 18px;display:flex;align-items:center;gap:12px;border-bottom:0.5px solid var(--border);flex-shrink:0;background:var(--bg)}
+.chat-event-info{flex:1;min-width:0}
+.chat-event-name{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-event-sub{font-size:11px;color:var(--muted)}
+.chat-online{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--teal)}
+.chat-online-dot{width:5px;height:5px;border-radius:50%;background:var(--teal);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.chat-messages{flex:1;overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.chat-messages::-webkit-scrollbar{display:none}
+.chat-msg{display:flex;gap:8px;align-items:flex-end}
+.chat-msg.mine{flex-direction:row-reverse}
+.chat-avatar{width:28px;height:28px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--muted);flex-shrink:0;font-family:'Syne',sans-serif;border:0.5px solid var(--border2)}
+.chat-bubble{max-width:75%;padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.5;position:relative}
+.chat-msg:not(.mine) .chat-bubble{background:var(--surface2);color:var(--text);border-bottom-left-radius:4px}
+.chat-msg.mine .chat-bubble{background:var(--accent);color:var(--accent-text);border-bottom-right-radius:4px}
+.chat-bubble-name{font-size:10px;font-weight:600;color:var(--accent);margin-bottom:3px;font-family:'Syne',sans-serif}
+.chat-msg.mine .chat-bubble-name{display:none}
+.chat-bubble-time{font-size:9px;color:rgba(0,0,0,.4);margin-top:3px;text-align:right}
+.chat-msg:not(.mine) .chat-bubble-time{color:var(--hint)}
+.chat-date-sep{text-align:center;font-size:10px;color:var(--hint);padding:4px 0}
+.chat-input-wrap{padding:10px 18px 24px;border-top:0.5px solid var(--border);display:flex;gap:8px;background:var(--bg);flex-shrink:0}
+.chat-input{flex:1;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--r-pill);padding:10px 14px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s}
+.chat-input:focus{border-color:var(--accent)}
+.chat-input::placeholder{color:var(--muted)}
+.chat-send-btn{width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--accent-text);border:none;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .15s}
+.chat-send-btn:hover{opacity:.85}
+.chat-login-prompt{padding:24px 18px;text-align:center}
+.chat-login-prompt p{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6}
+.login-btn{background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--r);padding:11px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;width:100%;margin-bottom:8px}
+.login-btn-secondary{background:var(--surface2);color:var(--text);border:0.5px solid var(--border2);border-radius:var(--r);padding:11px 20px;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;width:100%}
+
+/* LOGIN SCREEN */
+.login-screen{padding:40px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center}
+.login-logo{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:var(--text);letter-spacing:-2px;margin-bottom:4px}
+.login-sub{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-family:'Syne',sans-serif;margin-bottom:32px}
+.login-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--text);margin-bottom:8px}
+.login-desc{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:28px}
+.login-form{width:100%;max-width:320px;display:flex;flex-direction:column;gap:8px}
+.login-input{background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--r);padding:12px 14px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s;width:100%}
+.login-input:focus{border-color:var(--accent)}
+.login-input::placeholder{color:var(--muted)}
+.login-primary-btn{background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--r);padding:13px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;text-transform:uppercase;letter-spacing:.5px;width:100%}
+.login-google-btn{background:var(--surface2);color:var(--text);border:0.5px solid var(--border2);border-radius:var(--r);padding:13px;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.login-divider{display:flex;align-items:center;gap:10px;color:var(--hint);font-size:11px}
+.login-divider::before,.login-divider::after{content:'';flex:1;height:0.5px;background:var(--border2)}
+.login-toggle{font-size:12px;color:var(--muted);cursor:pointer;margin-top:4px}
+.login-toggle span{color:var(--accent);font-weight:600}
+.login-error{font-size:11px;color:#ff5f5f;text-align:center;min-height:16px}
+
+/* ADMIN */
+.admin-wrap{padding:16px 18px 80px;display:flex;flex-direction:column;gap:10px}
+.admin-section-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;margin-top:8px}
+.field{margin-bottom:10px}
+.field-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:4px;font-family:'Syne',sans-serif}
+.field input,.field select,.field textarea{width:100%;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--r);padding:10px 12px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.field input::placeholder,.field textarea::placeholder{color:var(--muted)}
+.field select option{background:var(--surface2)}
+.field textarea{resize:vertical;min-height:70px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.form-row .field{margin-bottom:0}
+.add-btn{background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--r);padding:12px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;text-transform:uppercase;letter-spacing:.5px;width:100%}
+.alert{padding:10px 13px;border-radius:8px;font-size:12px;margin-bottom:8px;display:none}
+.alert-ok{background:rgba(200,241,53,.1);border:0.5px solid rgba(200,241,53,.3);color:var(--accent)}
+.alert-err{background:rgba(255,95,95,.1);border:0.5px solid rgba(255,95,95,.3);color:#ff5f5f}
+.admin-event-item{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--r);padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.admin-event-name{font-size:12px;font-weight:600;color:var(--text)}
+.admin-event-meta{font-size:10px;color:var(--muted)}
+.del-btn{background:transparent;color:#ff5f5f;border:0.5px solid #ff5f5f;font-size:10px;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+
+/* NAV */
+.nav{border-top:0.5px solid var(--border);display:flex;padding:10px 0 env(safe-area-inset-bottom,10px);background:var(--bg);flex-shrink:0;position:fixed;bottom:0;width:100%;max-width:430px}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0;color:var(--hint);background:none;border:none;font-size:20px}
+.nav-btn span{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-family:'Syne',sans-serif}
+.nav-btn.on{color:var(--accent)}
+.nav-badge{position:absolute;top:-3px;right:-4px;background:var(--accent);color:var(--accent-text);font-size:7px;width:13px;height:13px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700}
+.nav-icon-wrap{position:relative;display:inline-block}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- HOME -->
+  <div class="screen active" id="s-home">
+    <div class="topbar">
+      <div>
+        <div class="brand-mark">
+          <div class="brand-name">PULSE</div>
+          <div class="pulse-dot"></div>
+        </div>
+        <div class="brand-sub">The Nightlife Guide</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="icon-btn" onclick="goTo('s-admin')">⚙️</div>
+        <div class="avatar-circle" id="navAvatar" onclick="goTo('s-login')">?</div>
+      </div>
+    </div>
+    <div class="city-row">
+      <div class="city-chip on" onclick="setCity('Milano',this)">Milano</div>
+      <div class="city-chip" onclick="setCity('Roma',this)">Roma</div>
+      <div class="city-chip" onclick="setCity('Torino',this)">Torino</div>
+      <div class="city-chip" onclick="setCity('Firenze',this)">Firenze</div>
+      <div class="city-chip" onclick="setCity('Napoli',this)">Napoli</div>
+      <div class="city-chip" onclick="setCity('Bologna',this)">Bologna</div>
+    </div>
+    <div class="chips">
+      <div class="chip on" onclick="filterChip(this,'all')">Tutti</div>
+      <div class="chip" onclick="filterChip(this,'Techno')">Techno</div>
+      <div class="chip" onclick="filterChip(this,'House')">House</div>
+      <div class="chip" onclick="filterChip(this,'Jazz')">Jazz</div>
+      <div class="chip" onclick="filterChip(this,'Pop')">Pop</div>
+      <div class="chip" onclick="filterChip(this,'Aperitivo')">Aperitivo</div>
+      <div class="chip" onclick="filterChip(this,'free')">Gratis</div>
+      <div class="chip" onclick="filterChip(this,'card')">Con tessera</div>
+    </div>
+    <div class="scroll-body">
+      <div class="sec-hdr"><h3 id="feedTitle">Serate a Milano</h3></div>
+      <div class="event-list" id="eventList"></div>
+    </div>
+    <div class="nav">
+      <button class="nav-btn on" onclick="goTo('s-home')">🏠<span>Home</span></button>
+      <button class="nav-btn" onclick="goTo('s-login')">
+        <div class="nav-icon-wrap">💬<div class="nav-badge" id="chatBadge" style="display:none">!</div></div>
+        <span>Chat</span>
+      </button>
+      <button class="nav-btn" onclick="goTo('s-admin')">⚙️<span>Admin</span></button>
+      <button class="nav-btn" onclick="goTo('s-login')">👤<span>Profilo</span></button>
+    </div>
+  </div>
+
+  <!-- DETAIL -->
+  <div class="screen" id="s-detail">
+    <div class="detail-hero" id="detailHero">
+      <div class="back-btn" onclick="goTo('s-home')">←</div>
+      <img id="detailImg" src="" alt="" style="display:none" onerror="this.style.display='none';document.getElementById('detailEmoji').style.display='block'">
+      <div class="detail-hero-overlay"></div>
+      <div class="detail-emoji" id="detailEmoji">🎶</div>
+    </div>
+    <div class="scroll-body">
+      <div class="detail-body">
+        <div id="detailTag" class="detail-genre"></div>
+        <div class="detail-title" id="detailTitle"></div>
+        <div class="detail-sub" id="detailSub"></div>
+        <div class="detail-row"><span class="detail-row-icon">📅</span><span id="detailDate"></span></div>
+        <div class="detail-row"><span class="detail-row-icon">📍</span><span id="detailAddr"></span></div>
+        <div class="detail-row"><span class="detail-row-icon">💶</span><span id="detailCost"></span></div>
+        <div class="detail-row" id="detailTesseraRow" style="display:none"><span class="detail-row-icon">🪪</span><span id="detailTessera"></span></div>
+        <div class="divider"></div>
+        <div class="about-text" id="detailAbout"></div>
+        <div class="divider"></div>
+        <button class="chat-open-btn" id="chatOpenBtn" onclick="openChat()">
+          💬 Apri la chat della serata
+        </button>
+        <div style="height:6px"></div>
+        <a class="ig-detail-btn" id="detailIgLink" href="#" target="_blank">📸 <span id="detailIgHandle">Instagram</span></a>
+      </div>
+    </div>
+    <div class="ticket-bar">
+      <div>
+        <div class="ticket-price" id="detailPrice"></div>
+        <div class="ticket-sub" id="detailPresaleNote"></div>
+      </div>
+      <button class="buy-btn" id="detailBuyBtn">Acquista</button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="screen" id="s-chat">
+    <div class="chat-topbar">
+      <div class="back-btn" style="position:static;width:34px;height:34px;background:var(--surface);border:0.5px solid var(--border);cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px" onclick="goTo('s-detail')">←</div>
+      <div class="chat-event-info">
+        <div class="chat-event-name" id="chatEventName">Chat serata</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="chat-event-sub" id="chatEventSub"></div>
+          <div class="chat-online"><div class="chat-online-dot"></div><span id="onlineCount">0 online</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div style="text-align:center;font-size:12px;color:var(--hint);padding:20px 0">Nessun messaggio ancora. Sii il primo! 🎉</div>
+    </div>
+    <div id="chatInputArea">
+      <div class="chat-input-wrap">
+        <input class="chat-input" id="chatInput" placeholder="Scrivi un messaggio..." onkeydown="if(event.key==='Enter')sendMessage()">
+        <button class="chat-send-btn" onclick="sendMessage()">↑</button>
+      </div>
+    </div>
+    <div id="chatLoginPrompt" class="chat-login-prompt" style="display:none">
+      <p>Accedi per partecipare alla chat della serata e trovare compagnia 🎶</p>
+      <button class="login-btn" onclick="goTo('s-login')">Accedi o registrati</button>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="screen" id="s-login">
+    <div class="topbar">
+      <div class="back-btn" style="position:static;width:34px;height:34px;background:var(--surface);border:0.5px solid var(--border);cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px" onclick="goTo('s-home')">←</div>
+      <span style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--text)" id="loginScreenTitle">Accedi</span>
+      <div style="width:34px"></div>
+    </div>
+    <div class="scroll-body">
+      <div class="login-screen">
+        <div class="login-logo">PULSE<span style="color:var(--accent)">·</span></div>
+        <div class="login-sub">The Nightlife Guide</div>
+        <div class="login-title" id="loginTitle">Bentornato 👋</div>
+        <div class="login-desc" id="loginDesc">Accedi per partecipare alle chat delle serate e trovare compagnia.</div>
+        <div class="login-form">
+          <div id="nameFieldWrap" style="display:none">
+            <input class="login-input" type="text" id="loginName" placeholder="Il tuo nome (es. Marco)">
+          </div>
+          <input class="login-input" type="email" id="loginEmail" placeholder="Email">
+          <input class="login-input" type="password" id="loginPassword" placeholder="Password">
+          <div class="login-error" id="loginError"></div>
+          <button class="login-primary-btn" id="loginPrimaryBtn" onclick="handleEmailAuth()">Accedi</button>
+          <div class="login-divider">oppure</div>
+          <button class="login-google-btn" onclick="handleGoogleAuth()">
+            <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            Continua con Google
+          </button>
+          <div class="login-toggle" id="loginToggle" onclick="toggleAuthMode()">Non hai un account? <span>Registrati</span></div>
+        </div>
+        <div id="userProfile" style="display:none;width:100%;max-width:320px">
+          <div style="background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-lg);padding:16px;text-align:center;margin-bottom:12px">
+            <div style="width:56px;height:56px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--accent-text);margin:0 auto 10px" id="profileAvatar">?</div>
+            <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--text)" id="profileName">Utente</div>
+            <div style="font-size:12px;color:var(--muted)" id="profileEmail"></div>
+          </div>
+          <button class="login-google-btn" onclick="handleSignOut()" style="color:#ff5f5f;border-color:#ff5f5f">Esci dall'account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="screen" id="s-admin">
+    <div class="topbar">
+      <div class="back-btn" style="position:static;width:34px;height:34px;background:var(--surface);border:0.5px solid var(--border);cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px" onclick="goTo('s-home')">←</div>
+      <span style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--text)">Admin</span>
+      <div style="width:34px"></div>
+    </div>
+    <div id="adminLoginWrap" class="scroll-body">
+      <div style="max-width:320px;margin:60px auto;background:var(--surface);border:0.5px solid var(--border2);border-radius:16px;padding:24px">
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin-bottom:4px">🔐 Admin</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:16px">Inserisci la password per gestire le serate</div>
+        <div class="field"><input type="password" id="adminPwdInput" placeholder="Password admin" onkeydown="if(event.key==='Enter')checkAdminPwd()"></div>
+        <div class="alert alert-err" id="adminPwdErr">Password errata</div>
+        <button class="add-btn" onclick="checkAdminPwd()">Accedi</button>
+      </div>
+    </div>
+    <div id="adminDashWrap" style="display:none" class="scroll-body">
+      <div class="admin-wrap">
+        <div class="admin-section-title">➕ Aggiungi serata</div>
+        <div class="alert alert-ok" id="addOk">Serata aggiunta!</div>
+        <div class="alert alert-err" id="addErr">Compila nome, venue e data</div>
+        <div class="field"><div class="field-label">Città</div>
+          <select id="fCity"><option>Milano</option><option>Roma</option><option>Torino</option><option>Firenze</option><option>Napoli</option><option>Bologna</option></select>
+        </div>
+        <div class="field"><div class="field-label">Nome serata</div><input type="text" id="fName" placeholder="Es: Afterlife pres. Tale Of Us"></div>
+        <div class="field"><div class="field-label">Venue</div><input type="text" id="fVenue" placeholder="Es: Fabric Club"></div>
+        <div class="form-row">
+          <div class="field"><div class="field-label">Genere</div>
+            <select id="fGenre"><option>Techno</option><option>House</option><option>Jazz</option><option>Pop</option><option>R&B</option><option>Aperitivo</option></select>
+          </div>
+          <div class="field"><div class="field-label">Emoji</div><input type="text" id="fEmoji" placeholder="🎛️" style="font-size:18px"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><div class="field-label">Data</div><input type="text" id="fDate" placeholder="Ven 6 giu"></div>
+          <div class="field"><div class="field-label">Orario</div><input type="text" id="fTime" placeholder="23:00"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><div class="field-label">Prezzo</div><input type="text" id="fPrice" placeholder="€15 o Gratis"></div>
+          <div class="field"><div class="field-label">Instagram</div><input type="text" id="fIg" placeholder="fabricmilano"></div>
+        </div>
+        <div class="field"><div class="field-label">Indirizzo</div><input type="text" id="fAddr" placeholder="Via Pestalozzi 3, Navigli"></div>
+        <div class="field"><div class="field-label">Tessera richiesta</div>
+          <select id="fTessera"><option value="">Nessuna tessera</option><option value="Tessera ARCI €10/anno">ARCI €10/anno</option><option value="Tessera club €5">Tessera club €5</option><option value="Tessera ENDAS">ENDAS</option></select>
+        </div>
+        <div class="field"><div class="field-label">URL copertina</div><input type="text" id="fCover" placeholder="https://..."></div>
+        <div class="field"><div class="field-label">URL presale</div><input type="text" id="fPresale" placeholder="https://dice.fm/..."></div>
+        <div class="field"><div class="field-label">Descrizione</div><textarea id="fDesc" placeholder="Breve descrizione..."></textarea></div>
+        <button class="add-btn" onclick="addEvent()">Aggiungi serata</button>
+        <div class="admin-section-title">📋 Serate salvate</div>
+        <div id="adminList"></div>
+        <button onclick="adminLogout()" style="background:transparent;color:var(--muted);border:0.5px solid var(--border2);border-radius:var(--r);padding:10px;font-size:12px;cursor:pointer;width:100%;font-family:'DM Sans',sans-serif;margin-top:4px">Esci dall'admin</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, updateProfile } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDZwUXTx1uJTvzP1AUsDUpNbOi_heZTbek",
+  authDomain: "plus-nightlife.firebaseapp.com",
+  projectId: "plus-nightlife",
+  storageBucket: "plus-nightlife.firebasestorage.app",
+  messagingSenderId: "654292166373",
+  appId: "1:654292166373:web:3d530e186d6d5507d0d60c"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+
+const TAG_COLORS = {
+  'Techno':'background:rgba(155,140,255,.15);color:#9b8cff',
+  'House':'background:rgba(255,107,53,.12);color:#ff6b35',
+  'Jazz':'background:rgba(255,184,48,.12);color:#ffb830',
+  'Pop':'background:rgba(255,95,160,.12);color:#ff5fa0',
+  'R&B':'background:rgba(0,212,160,.1);color:#00d4a0',
+  'Aperitivo':'background:rgba(0,212,160,.1);color:#00d4a0',
+};
+
+const ADMIN_PWD = "pulse2024";
+let currentCity = 'Milano';
+let activeFilter = 'all';
+let currentUser = null;
+let currentEventId = null;
+let currentEventData = null;
+let chatUnsubscribe = null;
+let isSignUp = false;
+let adminLoggedIn = false;
+
+// AUTH STATE
+onAuthStateChanged(auth, (user) => {
+  currentUser = user;
+  updateNavAvatar();
+  updateLoginScreen();
+});
+
+function updateNavAvatar() {
+  const avatar = document.getElementById('navAvatar');
+  if (currentUser) {
+    const initials = (currentUser.displayName || currentUser.email || '?').substring(0,2).toUpperCase();
+    avatar.textContent = initials;
+    avatar.onclick = () => goTo('s-login');
+  } else {
+    avatar.textContent = '?';
+    avatar.onclick = () => goTo('s-login');
+  }
+}
+
+function updateLoginScreen() {
+  const loginForm = document.getElementById('loginEmail').parentElement;
+  const userProfile = document.getElementById('userProfile');
+  if (currentUser) {
+    document.getElementById('loginTitle').textContent = 'Ciao ' + (currentUser.displayName || 'utente') + ' 👋';
+    document.getElementById('loginDesc').textContent = 'Sei loggato e puoi chattare in tutte le serate.';
+    document.querySelector('.login-form').style.display = 'none';
+    userProfile.style.display = 'block';
+    const initials = (currentUser.displayName || currentUser.email || '?').substring(0,2).toUpperCase();
+    document.getElementById('profileAvatar').textContent = initials;
+    document.getElementById('profileName').textContent = currentUser.displayName || 'Utente';
+    document.getElementById('profileEmail').textContent = currentUser.email || '';
+  } else {
+    document.getElementById('loginTitle').textContent = 'Bentornato 👋';
+    document.getElementById('loginDesc').textContent = 'Accedi per partecipare alle chat delle serate.';
+    document.querySelector('.login-form').style.display = 'flex';
+    userProfile.style.display = 'none';
+  }
+}
+
+// NAVIGATION
+window.goTo = function(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 's-home') renderFeed();
+  if (id === 's-admin') renderAdminList();
+  if (id === 's-chat') setupChat();
+};
+
+// CITY + FILTER
+window.setCity = function(city, el) {
+  currentCity = city;
+  document.querySelectorAll('.city-chip').forEach(c => c.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('feedTitle').textContent = 'Serate a ' + city;
+  renderFeed();
+};
+
+window.filterChip = function(el, val) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+  el.classList.add('on');
+  activeFilter = val;
+  renderFeed();
+};
+
+// EVENTS (localStorage)
+function loadEvents() {
+  try { return JSON.parse(localStorage.getItem('pulse_events') || '[]'); } catch(e) { return []; }
+}
+function saveEvents(events) {
+  localStorage.setItem('pulse_events', JSON.stringify(events));
+}
+
+function renderFeed() {
+  const list = document.getElementById('eventList');
+  const all = loadEvents();
+  let filtered = all.filter(e => e.city === currentCity);
+  if (activeFilter === 'free') filtered = filtered.filter(e => e.price === 'Gratis');
+  else if (activeFilter === 'card') filtered = filtered.filter(e => e.tessera);
+  else if (activeFilter !== 'all') filtered = filtered.filter(e => e.genre === activeFilter);
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🎶</div>
+      <div class="empty-title">Nessuna serata ancora</div>
+      <div class="empty-sub">Aggiungi le prime serate dal pannello admin.<br>Ogni serata avrà la sua chat pubblica.</div>
+      <button class="empty-btn" onclick="goTo('s-admin')">Aggiungi serata</button>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(e => {
+    const tagStyle = TAG_COLORS[e.genre] || 'background:rgba(155,140,255,.15);color:#9b8cff';
+    const idx = all.indexOf(e);
+    const pills = [];
+    if (e.price === 'Gratis') pills.push('<span class="cpill cpill-free">Gratis</span>');
+    else pills.push('<span class="cpill cpill-entry">' + (e.price||'') + '</span>');
+    if (e.tessera) pills.push('<span class="cpill cpill-card">' + (e.tesseraNote||'Tessera') + '</span>');
+    if (e.presale) pills.push('<span class="cpill cpill-pre">Presale</span>');
+    pills.push('<span class="cpill cpill-verified">✓ Verificato</span>');
+    const thumbContent = e.coverUrl
+      ? `<img src="${e.coverUrl}" alt="" onerror="this.style.display='none'"><span class="ethumb-emoji">${e.emoji||'🎶'}</span>`
+      : `<span class="ethumb-emoji">${e.emoji||'🎶'}</span>`;
+    return `<div class="ecard" onclick="openDetail(${idx})">
+      <div class="ecard-top">
+        <div class="ethumb" style="background:rgba(155,140,255,.08)">${thumbContent}</div>
+        <div class="einfo">
+          <div class="etag" style="${tagStyle}">${e.genre}</div>
+          <div class="ename">${e.name}</div>
+          <div class="emeta">📍 ${e.venue}</div>
+          <div class="emeta">📅 ${e.date} · ${e.time||''}</div>
+        </div>
+      </div>
+      <div class="ecard-bottom">
+        <div class="cpills">${pills.join('')}</div>
+        ${e.ig ? `<a class="ig-btn" href="https://www.instagram.com/${e.ig}/" target="_blank" onclick="event.stopPropagation()">📸 @${e.ig}</a>` : ''}
+      </div>
+      <div class="chat-preview" onclick="event.stopPropagation();openDetailAndChat(${idx})">
+        💬 Chat della serata <span class="chat-count" id="msgCount_${e.id}">0</span> messaggi · Tocca per partecipare →
+      </div>
+    </div>`;
+  }).join('');
+
+  // Load message counts
+  filtered.forEach(e => {
+    if (e.id) loadMsgCount(e.id);
+  });
+}
+
+async function loadMsgCount(eventId) {
+  try {
+    const q = query(collection(db, 'chats', eventId, 'messages'));
+    onSnapshot(q, (snap) => {
+      const el = document.getElementById('msgCount_' + eventId);
+      if (el) el.textContent = snap.size;
+    });
+  } catch(e) {}
+}
+
+window.openDetail = function(idx) {
+  const all = loadEvents();
+  const e = all[idx];
+  if (!e) return;
+  currentEventId = e.id;
+  currentEventData = e;
+  const tagStyle = TAG_COLORS[e.genre] || 'background:rgba(155,140,255,.15);color:#9b8cff';
+  document.getElementById('detailHero').style.background = 'rgba(155,140,255,.08)';
+  const img = document.getElementById('detailImg');
+  const emoji = document.getElementById('detailEmoji');
+  if (e.coverUrl) { img.src = e.coverUrl; img.style.display = 'block'; emoji.style.display = 'none'; }
+  else { img.style.display = 'none'; emoji.style.display = 'block'; emoji.textContent = e.emoji||'🎶'; }
+  const tag = document.getElementById('detailTag');
+  tag.style.cssText = tagStyle + ';margin-bottom:8px';
+  tag.textContent = e.genre;
+  document.getElementById('detailTitle').textContent = e.name;
+  document.getElementById('detailSub').textContent = (e.venue||'') + ' · ' + (e.city||'');
+  document.getElementById('detailDate').textContent = (e.date||'') + (e.time ? ' · dalle ' + e.time : '');
+  document.getElementById('detailAddr').textContent = e.addr || e.venue || '';
+  document.getElementById('detailCost').textContent = e.price + (e.tessera ? '' : ' · Nessuna tessera');
+  if (e.tessera) { document.getElementById('detailTesseraRow').style.display = 'flex'; document.getElementById('detailTessera').textContent = 'Richiesta: ' + (e.tesseraNote||''); }
+  else document.getElementById('detailTesseraRow').style.display = 'none';
+  document.getElementById('detailAbout').textContent = e.desc || '';
+  document.getElementById('detailIgHandle').textContent = '@' + (e.ig||'');
+  document.getElementById('detailIgLink').href = 'https://www.instagram.com/' + (e.ig||'') + '/';
+  document.getElementById('detailPrice').innerHTML = e.price === 'Gratis' ? 'Gratis' : (e.price||'') + ' <span>/ persona</span>';
+  document.getElementById('detailPresaleNote').textContent = e.presale ? 'Presale disponibile' : 'Acquisto alla cassa';
+  document.getElementById('detailBuyBtn').onclick = () => window.open(e.presale && e.presaleUrl ? e.presaleUrl : 'https://www.instagram.com/' + (e.ig||'') + '/', '_blank');
+  goTo('s-detail');
+};
+
+window.openDetailAndChat = function(idx) {
+  openDetail(idx);
+  setTimeout(() => openChat(), 100);
+};
+
+window.openChat = function() {
+  if (!currentEventData) return;
+  document.getElementById('chatEventName').textContent = currentEventData.name;
+  document.getElementById('chatEventSub').textContent = currentEventData.venue + ' · ' + currentEventData.date;
+  goTo('s-chat');
+};
+
+function setupChat() {
+  if (!currentEventId) return;
+  if (chatUnsubscribe) chatUnsubscribe();
+
+  // Show input or login prompt
+  if (currentUser) {
+    document.getElementById('chatInputArea').style.display = 'block';
+    document.getElementById('chatLoginPrompt').style.display = 'none';
+  } else {
+    document.getElementById('chatInputArea').style.display = 'none';
+    document.getElementById('chatLoginPrompt').style.display = 'block';
+  }
+
+  // Listen to messages
+  const q = query(collection(db, 'chats', currentEventId, 'messages'), orderBy('timestamp', 'asc'));
+  chatUnsubscribe = onSnapshot(q, (snap) => {
+    const msgs = document.getElementById('chatMessages');
+    if (snap.empty) {
+      msgs.innerHTML = '<div style="text-align:center;font-size:12px;color:var(--hint);padding:20px 0">Nessun messaggio ancora. Sii il primo! 🎉</div>';
+      document.getElementById('onlineCount').textContent = '0 online';
+      return;
+    }
+    const users = new Set();
+    msgs.innerHTML = snap.docs.map(doc => {
+      const d = doc.data();
+      users.add(d.uid);
+      const isMe = currentUser && d.uid === currentUser.uid;
+      const time = d.timestamp ? new Date(d.timestamp.seconds * 1000).toLocaleTimeString('it-IT', {hour:'2-digit',minute:'2-digit'}) : '';
+      const initials = (d.displayName || '?').substring(0,2).toUpperCase();
+      return `<div class="chat-msg ${isMe ? 'mine' : ''}">
+        <div class="chat-avatar" style="${isMe ? 'background:var(--accent);color:var(--accent-text)' : ''}">${initials}</div>
+        <div class="chat-bubble">
+          ${!isMe ? `<div class="chat-bubble-name">${d.displayName||'Anonimo'}</div>` : ''}
+          ${d.text}
+          <div class="chat-bubble-time">${time}</div>
+        </div>
+      </div>`;
+    }).join('');
+    document.getElementById('onlineCount').textContent = users.size + ' partecipant' + (users.size === 1 ? 'e' : 'i');
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+}
+
+window.sendMessage = async function() {
+  if (!currentUser || !currentEventId) return;
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  try {
+    await addDoc(collection(db, 'chats', currentEventId, 'messages'), {
+      text,
+      uid: currentUser.uid,
+      displayName: currentUser.displayName || currentUser.email.split('@')[0],
+      timestamp: serverTimestamp(),
+    });
+  } catch(e) { console.error(e); }
+};
+
+// AUTH
+window.toggleAuthMode = function() {
+  isSignUp = !isSignUp;
+  document.getElementById('loginTitle').textContent = isSignUp ? 'Crea account 🎉' : 'Bentornato 👋';
+  document.getElementById('loginDesc').textContent = isSignUp ? 'Registrati per chattare alle serate.' : 'Accedi per partecipare alle chat.';
+  document.getElementById('loginPrimaryBtn').textContent = isSignUp ? 'Registrati' : 'Accedi';
+  document.getElementById('loginToggle').innerHTML = isSignUp ? 'Hai già un account? <span>Accedi</span>' : 'Non hai un account? <span>Registrati</span>';
+  document.getElementById('nameFieldWrap').style.display = isSignUp ? 'block' : 'none';
+  document.getElementById('loginScreenTitle').textContent = isSignUp ? 'Registrati' : 'Accedi';
+};
+
+window.handleEmailAuth = async function() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const name = document.getElementById('loginName').value.trim();
+  const errEl = document.getElementById('loginError');
+  errEl.textContent = '';
+  if (!email || !password) { errEl.textContent = 'Inserisci email e password'; return; }
+  try {
+    if (isSignUp) {
+      if (!name) { errEl.textContent = 'Inserisci il tuo nome'; return; }
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(cred.user, { displayName: name });
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+    goTo('s-home');
+  } catch(e) {
+    const msgs = {'auth/email-already-in-use':'Email già in uso','auth/wrong-password':'Password errata','auth/user-not-found':'Utente non trovato','auth/weak-password':'Password troppo corta (min 6 caratteri)','auth/invalid-email':'Email non valida'};
+    errEl.textContent = msgs[e.code] || 'Errore: ' + e.message;
+  }
+};
+
+window.handleGoogleAuth = async function() {
+  try {
+    await signInWithPopup(auth, googleProvider);
+    goTo('s-home');
+  } catch(e) {
+    document.getElementById('loginError').textContent = 'Errore Google: ' + e.message;
+  }
+};
+
+window.handleSignOut = async function() {
+  await signOut(auth);
+  goTo('s-home');
+};
+
+// ADMIN
+window.checkAdminPwd = function() {
+  const pwd = document.getElementById('adminPwdInput').value;
+  if (pwd === ADMIN_PWD) {
+    adminLoggedIn = true;
+    document.getElementById('adminLoginWrap').style.display = 'none';
+    document.getElementById('adminDashWrap').style.display = 'block';
+    renderAdminList();
+  } else {
+    const err = document.getElementById('adminPwdErr');
+    err.style.display = 'block';
+    setTimeout(() => err.style.display = 'none', 2000);
+  }
+};
+
+window.adminLogout = function() {
+  adminLoggedIn = false;
+  document.getElementById('adminLoginWrap').style.display = 'block';
+  document.getElementById('adminDashWrap').style.display = 'none';
+  document.getElementById('adminPwdInput').value = '';
+  goTo('s-home');
+};
+
+window.addEvent = function() {
+  const name = document.getElementById('fName').value.trim();
+  const venue = document.getElementById('fVenue').value.trim();
+  const date = document.getElementById('fDate').value.trim();
+  if (!name || !venue || !date) { showAlert('addErr', 'Compila nome, venue e data'); return; }
+  const tesseraNote = document.getElementById('fTessera').value;
+  const presaleUrl = document.getElementById('fPresale').value.trim();
+  const newEvent = {
+    id: 'evt_' + Date.now(),
+    city: document.getElementById('fCity').value,
+    name, venue,
+    genre: document.getElementById('fGenre').value,
+    emoji: document.getElementById('fEmoji').value.trim() || '🎶',
+    date, time: document.getElementById('fTime').value.trim(),
+    price: document.getElementById('fPrice').value.trim() || 'N/D',
+    ig: document.getElementById('fIg').value.trim().replace('@',''),
+    addr: document.getElementById('fAddr').value.trim(),
+    tessera: !!tesseraNote, tesseraNote,
+    coverUrl: document.getElementById('fCover').value.trim(),
+    presale: !!presaleUrl, presaleUrl,
+    desc: document.getElementById('fDesc').value.trim(),
+    createdAt: new Date().toISOString(),
+  };
+  const events = loadEvents();
+  events.unshift(newEvent);
+  saveEvents(events);
+  clearForm();
+  renderAdminList();
+  showAlert('addOk', 'Serata aggiunta! La chat è già attiva.');
+};
+
+window.deleteEvent = function(id) {
+  if (!confirm('Eliminare questa serata?')) return;
+  saveEvents(loadEvents().filter(e => e.id !== id));
+  renderAdminList();
+};
+
+function renderAdminList() {
+  const list = document.getElementById('adminList');
+  if (!list) return;
+  const events = loadEvents();
+  if (!events.length) { list.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px 0;text-align:center">Nessuna serata aggiunta</div>'; return; }
+  list.innerHTML = events.map(e => `
+    <div class="admin-event-item">
+      <div>
+        <div class="admin-event-name">${e.emoji||'🎶'} ${e.name}</div>
+        <div class="admin-event-meta">${e.city} · ${e.venue} · ${e.date} · ${e.price}</div>
+      </div>
+      <button class="del-btn" onclick="deleteEvent('${e.id}')">Elimina</button>
+    </div>
+  `).join('');
+}
+
+function clearForm() {
+  ['fName','fVenue','fEmoji','fDate','fTime','fPrice','fIg','fAddr','fCover','fPresale','fDesc'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('fTessera').value = '';
+}
+
+function showAlert(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 3000);
+}
+
+renderFeed();
+</script>
+</body>
+</html>
