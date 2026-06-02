@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse — The Nightlife Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080809;--surface:#111114;--surface2:#1a1a1f;--border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.11);--text:#f0f0f2;--muted:#6b6b75;--hint:#333338;--accent:#c8f135;--accent-dark:#a8cc20;--accent-text:#0a0a0a;--r:10px;--r-lg:16px;--r-xl:22px;--r-pill:100px;--purple:#9b8cff;--orange:#ff6b35;--teal:#00d4a0;--pink:#ff5fa0;--amber:#ffb830}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;display:flex;justify-content:center}
+.shell{width:100%;max-width:430px;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden}
+.screen.active{display:flex}
+.scroll-body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.scroll-body::-webkit-scrollbar{display:none}
+
+/* TOPBAR */
+.topbar{padding:16px 18px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.brand-mark{display:flex;align-items:center;gap:3px}
+.brand-name{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);letter-spacing:-1px;line-height:1}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse-ring 2s ease-in-out infinite;flex-shrink:0;margin-left:3px;align-self:center}
+@keyframes pulse-ring{0%,100%{box-shadow:0 0 0 0 rgba(200,241,53,.5)}50%{box-shadow:0 0 0 7px rgba(200,241,53,0)}}
+.brand-sub{font-size:10px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:1px;font-family:'Syne',sans-serif}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{width:36px;height:36px;border:0.5px solid var(--border2);border-radius:var(--r);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);background:var(--surface);transition:all .15s;flex-shrink:0}
+.icon-btn:hover{background:var(--surface2);color:var(--text)}
+.icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.avatar-btn{width:34px;height:34px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--accent-text);cursor:pointer;flex-shrink:0}
+
+/* CITY SELECTOR */
+.city-row{padding:0 18px 10px;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+.city-row::-webkit-scrollbar{display:none}
+.city-chip{padding:5px 13px;border-radius:var(--r-pill);font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;border:0.5px solid var(--border2);background:var(--surface);color:var(--muted);transition:all .15s;font-family:'Syne',sans-serif;text-transform:uppercase;letter-spacing:.5px}
+.city-chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+
+/* STATUS */
+.status-bar{display:flex;align-items:center;gap:7px;padding:6px 18px;background:rgba(200,241,53,.04);border-top:0.5px solid rgba(200,241,53,.08);border-bottom:0.5px solid rgba(200,241,53,.08);font-size:11px;color:rgba(200,241,53,.6);flex-shrink:0}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:blink 2s ease-in-out infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* TABS */
+.tabs{display:flex;padding:10px 18px 0;gap:4px;flex-shrink:0}
+.tab{flex:1;padding:9px 0;text-align:center;font-size:11px;font-weight:700;cursor:pointer;color:var(--muted);border-radius:var(--r-pill);transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;font-family:'Syne',sans-serif;text-transform:uppercase;letter-spacing:.5px;border:0.5px solid transparent}
+.tab svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--accent-text);background:var(--accent);border-color:var(--accent)}
+
+/* GENRE CHIPS */
+.chips{padding:10px 18px 8px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+.chips::-webkit-scrollbar{display:none}
+.chip{padding:5px 12px;border-radius:var(--r-pill);font-size:11px;font-weight:500;white-space:nowrap;cursor:pointer;border:0.5px solid var(--border2);background:var(--surface);color:var(--muted);transition:all .15s}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:600}
+
+/* HERO */
+.hero-card{margin:4px 18px 12px;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-xl);overflow:hidden;cursor:pointer;transition:transform .15s}
+.hero-card:active{transform:scale(.99)}
+.hero-thumb{height:140px;display:flex;align-items:center;justify-content:center;font-size:56px;position:relative;overflow:hidden}
+.hero-thumb-img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.hero-thumb-emoji{position:relative;z-index:1;font-size:56px}
+.hero-badge{position:absolute;top:10px;left:10px;background:var(--accent);color:var(--accent-text);font-size:9px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill);font-family:'Syne',sans-serif;letter-spacing:.5px;text-transform:uppercase;z-index:2}
+.hero-manual-badge{position:absolute;top:10px;right:10px;background:rgba(200,241,53,.15);color:var(--accent);font-size:9px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill);font-family:'Syne',sans-serif;letter-spacing:.3px;z-index:2;border:0.5px solid rgba(200,241,53,.3)}
+.hero-body{padding:12px 14px 4px}
+.hero-genre{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;font-family:'Syne',sans-serif}
+.hero-name{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--text);letter-spacing:-0.5px;line-height:1.2;margin-bottom:6px}
+.hero-meta{display:flex;align-items:center;gap:12px;font-size:11px;color:var(--muted)}
+.hero-meta span{display:flex;align-items:center;gap:4px}
+.hero-meta svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hero-footer{padding:10px 14px 14px;display:flex;align-items:center;justify-content:space-between}
+.hero-price{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:var(--text)}
+.ig-btn{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:500;color:var(--muted);text-decoration:none;border:0.5px solid var(--border2);padding:5px 9px;border-radius:var(--r-pill);background:var(--surface2);transition:all .15s;white-space:nowrap}
+.ig-btn:hover{color:var(--pink);border-color:var(--pink)}
+.ig-btn svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* SECTION */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;padding:0 18px;margin-bottom:10px}
+.sec-hdr h3{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.5px}
+.sec-hdr button{font-size:11px;color:var(--accent);background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif}
+
+/* EVENT LIST */
+.event-list{padding:0 18px 18px;display:flex;flex-direction:column;gap:8px}
+.ecard{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:border-color .15s,transform .12s}
+.ecard:hover{border-color:var(--border2)}
+.ecard:active{transform:scale(.99)}
+.ecard-top{display:flex}
+.ethumb{width:72px;min-height:88px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;overflow:hidden;position:relative}
+.ethumb-img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.ethumb-emoji{position:relative;z-index:1}
+.einfo{padding:9px 11px;flex:1;min-width:0}
+.etag{font-size:9px;padding:2px 7px;border-radius:var(--r-pill);display:inline-flex;align-items:center;margin-bottom:4px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;font-family:'Syne',sans-serif}
+.ename{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emeta{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-bottom:2px}
+.emeta svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.edesc{font-size:9px;color:var(--hint);margin-top:2px;line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ecard-bottom{border-top:0.5px solid var(--border);padding:8px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cpills{display:flex;gap:5px;flex-wrap:wrap}
+.cpill{font-size:9px;padding:3px 7px;border-radius:var(--r-pill);font-weight:600;white-space:nowrap}
+.cpill-free{background:rgba(0,212,160,.1);color:var(--teal)}
+.cpill-entry{background:rgba(255,107,53,.1);color:var(--orange)}
+.cpill-card{background:rgba(155,140,255,.12);color:var(--purple)}
+.cpill-pre{background:rgba(255,184,48,.1);color:var(--amber)}
+.cpill-manual{background:rgba(200,241,53,.1);color:var(--accent)}
+
+/* LOADING */
+.loading-state{padding:36px 18px;text-align:center;color:var(--muted);font-size:12px}
+.dots{display:flex;justify-content:center;gap:5px;margin-bottom:10px}
+.dots span{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:dotpulse 1.2s ease-in-out infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes dotpulse{0%,80%,100%{opacity:.15;transform:scale(.7)}40%{opacity:1;transform:scale(1)}}
+
+/* MAP */
+.map-wrap{padding:14px 18px}
+.map-box{background:#0c0e14;border:0.5px solid var(--border);border-radius:var(--r-xl);overflow:hidden;position:relative}
+.map-box svg{display:block;width:100%}
+.map-legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.leg{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
+.leg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.map-tooltip{position:absolute;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--r);padding:11px 13px;font-size:11px;pointer-events:none;min-width:180px;max-width:230px;z-index:10;display:none}
+.map-tooltip.show{display:block}
+.tt-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--text);margin-bottom:5px}
+.tt-row{color:var(--muted);margin-bottom:3px;display:flex;align-items:center;gap:5px;font-size:10px}
+.tt-row svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.tt-ig{display:flex;align-items:center;gap:4px;color:var(--pink);margin-top:7px;font-size:10px;text-decoration:none;font-weight:500}
+.tt-ig svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* AI */
+.ai-wrap{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.ai-input-row{display:flex;gap:8px}
+.ai-input-row input{flex:1;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--r);padding:11px 13px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s}
+.ai-input-row input:focus{border-color:var(--accent)}
+.ai-input-row input::placeholder{color:var(--muted)}
+.ai-send{background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--r);padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;transition:opacity .15s;flex-shrink:0}
+.ai-send:hover{opacity:.88}
+.ai-answer-box{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-lg);padding:14px}
+.ai-label{font-size:9px;color:var(--accent);font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:5px;font-family:'Syne',sans-serif}
+.ai-label svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ai-answer-text{font-size:13px;color:var(--text);line-height:1.7;min-height:40px}
+.faq-label{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-family:'Syne',sans-serif}
+.faq-list{display:flex;flex-direction:column;gap:6px}
+.faq-item{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:11px 13px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .15s;text-align:left;font-family:'DM Sans',sans-serif;width:100%}
+.faq-item:hover{border-color:var(--accent);color:var(--text)}
+
+/* DETAIL */
+.detail-hero{height:180px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;overflow:hidden}
+.detail-hero-img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.detail-hero-emoji{position:relative;z-index:1;font-size:64px}
+.detail-hero-overlay{position:absolute;inset:0;background:linear-gradient(to top, rgba(8,8,9,.8) 0%, transparent 60%);z-index:1}
+.back-btn{position:absolute;top:14px;left:14px;width:34px;height:34px;background:rgba(0,0,0,.5);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:white;border:0.5px solid rgba(255,255,255,.15);z-index:3}
+.back-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.detail-body{padding:18px}
+.detail-genre{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-family:'Syne',sans-serif;display:inline-block;padding:3px 9px;border-radius:var(--r-pill)}
+.detail-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);letter-spacing:-1px;line-height:1.15;margin-bottom:4px}
+.detail-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+.detail-rows{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.detail-row{display:flex;align-items:flex-start;gap:10px;font-size:12px;color:var(--muted)}
+.detail-row svg{width:14px;height:14px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;margin-top:1px}
+.divider{height:0.5px;background:var(--border);margin:16px 0}
+.about-text{font-size:12px;color:var(--muted);line-height:1.75}
+.ig-detail-btn{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--muted);text-decoration:none;border:0.5px solid var(--border2);padding:10px 14px;border-radius:var(--r);background:var(--surface2);transition:all .15s;margin-top:4px}
+.ig-detail-btn:hover{color:var(--pink);border-color:var(--pink)}
+.ig-detail-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ticket-bar{padding:14px 18px 28px;border-top:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);flex-shrink:0}
+.ticket-price{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--text);letter-spacing:-1px}
+.ticket-price span{font-size:11px;font-weight:400;color:var(--muted);font-family:'DM Sans',sans-serif;letter-spacing:0}
+.ticket-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.buy-btn{background:var(--accent);color:var(--accent-text);border:none;border-radius:var(--r);padding:13px 24px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;text-transform:uppercase;letter-spacing:.5px;transition:opacity .15s}
+.buy-btn:hover{opacity:.88}
+
+/* NAV */
+.nav{border-top:0.5px solid var(--border);display:flex;padding:10px 0 env(safe-area-inset-bottom,10px);background:var(--bg);flex-shrink:0}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0;color:var(--hint);transition:color .15s;background:none;border:none;font-family:'DM Sans',sans-serif}
+.nav-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn span{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-family:'Syne',sans-serif}
+.nav-btn.on{color:var(--accent)}
+.badge-wrap{position:relative}
+.nav-badge{position:absolute;top:-3px;right:-6px;background:var(--accent);color:var(--accent-text);font-size:7px;width:13px;height:13px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700}
+.spin{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- HOME -->
+  <div class="screen active" id="s-home">
+    <div class="topbar">
+      <div>
+        <div class="brand-mark">
+          <div class="brand-name">PULSE</div>
+          <div class="pulse-dot"></div>
+        </div>
+        <div class="brand-sub">The Nightlife Guide</div>
+      </div>
+      <div class="topbar-actions">
+        <div class="icon-btn" onclick="refreshAll()" title="Aggiorna">
+          <svg id="refreshIcon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </div>
+        <div class="avatar-btn" onclick="goTo('s-profile')">GI</div>
+      </div>
+    </div>
+
+    <!-- CITY SELECTOR -->
+    <div class="city-row" id="cityRow">
+      <div class="city-chip on" onclick="setCity('Milano',this)">Milano</div>
+      <div class="city-chip" onclick="setCity('Roma',this)">Roma</div>
+      <div class="city-chip" onclick="setCity('Torino',this)">Torino</div>
+      <div class="city-chip" onclick="setCity('Firenze',this)">Firenze</div>
+      <div class="city-chip" onclick="setCity('Napoli',this)">Napoli</div>
+      <div class="city-chip" onclick="setCity('Bologna',this)">Bologna</div>
+    </div>
+
+    <div class="status-bar">
+      <div class="live-dot"></div>
+      <span id="statusText">Caricamento serate...</span>
+    </div>
+
+    <div class="tabs">
+      <div class="tab on" onclick="switchTab('feed',this)">
+        <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Feed
+      </div>
+      <div class="tab" onclick="switchTab('map',this)">
+        <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        Mappa
+      </div>
+      <div class="tab" onclick="switchTab('ai',this)">
+        <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Chiedi
+      </div>
+    </div>
+
+    <div class="chips" id="chipRow">
+      <div class="chip on" onclick="filterChip(this,'all')">Tutti</div>
+      <div class="chip" onclick="filterChip(this,'Techno')">Techno</div>
+      <div class="chip" onclick="filterChip(this,'House')">House</div>
+      <div class="chip" onclick="filterChip(this,'Jazz')">Jazz</div>
+      <div class="chip" onclick="filterChip(this,'Pop')">Pop</div>
+      <div class="chip" onclick="filterChip(this,'free')">Gratis</div>
+      <div class="chip" onclick="filterChip(this,'card')">Con tessera</div>
+    </div>
+
+    <!-- FEED -->
+    <div id="pane-feed" class="scroll-body" style="padding-top:4px">
+      <div id="heroSection"></div>
+      <div class="sec-hdr" id="listHeader" style="display:none">
+        <h3>Questa settimana</h3>
+        <button onclick="filterChip(document.querySelector('.chip'),'all')">Tutto</button>
+      </div>
+      <div class="event-list" id="eventList">
+        <div class="loading-state"><div class="dots"><span></span><span></span><span></span></div>Caricamento serate...</div>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div id="pane-map" class="scroll-body" style="display:none">
+      <div class="map-wrap">
+        <div class="map-box" id="mapBox" style="position:relative">
+          <svg id="mapSvg" viewBox="0 0 640 340" xmlns="http://www.w3.org/2000/svg">
+            <rect width="640" height="340" fill="#0c0e14"/>
+            <line x1="0" y1="68" x2="640" y2="68" stroke="#161a25" stroke-width="1"/>
+            <line x1="0" y1="136" x2="640" y2="136" stroke="#161a25" stroke-width="1"/>
+            <line x1="0" y1="204" x2="640" y2="204" stroke="#161a25" stroke-width="1"/>
+            <line x1="0" y1="272" x2="640" y2="272" stroke="#161a25" stroke-width="1"/>
+            <line x1="128" y1="0" x2="128" y2="340" stroke="#161a25" stroke-width="1"/>
+            <line x1="256" y1="0" x2="256" y2="340" stroke="#161a25" stroke-width="1"/>
+            <line x1="384" y1="0" x2="384" y2="340" stroke="#161a25" stroke-width="1"/>
+            <line x1="512" y1="0" x2="512" y2="340" stroke="#161a25" stroke-width="1"/>
+            <path d="M30 160 Q100 130 180 145 Q260 162 330 120 Q390 88 460 110 Q530 128 620 100" stroke="#1e2a3a" stroke-width="2.5" fill="none"/>
+            <path d="M20 240 Q110 218 200 230 Q290 242 360 200 Q430 168 520 195 Q580 210 630 185" stroke="#1e2a3a" stroke-width="1.5" fill="none"/>
+            <path d="M40 80 Q130 60 230 72 Q310 82 380 55 Q450 35 530 50" stroke="#1e2a3a" stroke-width="1" fill="none"/>
+            <text x="35" y="22" font-size="9" fill="#2a3a5c" font-family="sans-serif" font-weight="600" id="mapLabelTL">ISOLA</text>
+            <text x="290" y="22" font-size="9" fill="#2a3a5c" font-family="sans-serif" font-weight="600" id="mapLabelTC">CENTRO</text>
+            <text x="500" y="22" font-size="9" fill="#2a3a5c" font-family="sans-serif" font-weight="600" id="mapLabelTR">LAMBRATE</text>
+            <text x="35" y="315" font-size="9" fill="#2a3a5c" font-family="sans-serif" font-weight="600" id="mapLabelBL">NAVIGLI</text>
+            <text x="265" y="315" font-size="9" fill="#2a3a5c" font-family="sans-serif" font-weight="600" id="mapLabelBR">PORTA ROMANA</text>
+            <circle cx="320" cy="170" r="10" fill="rgba(200,241,53,.08)"/>
+            <circle cx="320" cy="170" r="4" fill="#c8f135"/>
+            <text x="332" y="166" font-size="9" fill="#c8f135" font-family="sans-serif" font-weight="700">Tu</text>
+            <g id="mapPins"></g>
+          </svg>
+          <div class="map-tooltip" id="mapTooltip"></div>
+        </div>
+        <div class="map-legend">
+          <div class="leg"><div class="leg-dot" style="background:#9b8cff"></div>Techno</div>
+          <div class="leg"><div class="leg-dot" style="background:#ff6b35"></div>House</div>
+          <div class="leg"><div class="leg-dot" style="background:#ff5fa0"></div>Pop</div>
+          <div class="leg"><div class="leg-dot" style="background:#ffb830"></div>Jazz</div>
+          <div class="leg"><div class="leg-dot" style="background:#00d4a0"></div>Aperitivo/R&B</div>
+          <div class="leg"><div class="leg-dot" style="background:#c8f135"></div>Sei qui</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI -->
+    <div id="pane-ai" class="scroll-body" style="display:none">
+      <div class="ai-wrap">
+        <div class="ai-input-row">
+          <input type="text" id="aiInput" placeholder="Es: dove si va stasera senza tessera?">
+          <button class="ai-send" onclick="runAiQuery()">→</button>
+        </div>
+        <div class="ai-answer-box">
+          <div class="ai-label">
+            <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            Pulse AI
+          </div>
+          <div class="ai-answer-text" id="aiAnswer">Ciao! Chiedimi delle serate: prezzi, tessere, dove andare stasera...</div>
+        </div>
+        <div class="faq-label">Domande frequenti</div>
+        <div class="faq-list">
+          <button class="faq-item" onclick="askFaq(this.textContent)">Dove si va stasera senza tessera?</button>
+          <button class="faq-item" onclick="askFaq(this.textContent)">Migliore serata techno questa settimana?</button>
+          <button class="faq-item" onclick="askFaq(this.textContent)">Serate gratuite o sotto i 10 euro?</button>
+          <button class="faq-item" onclick="askFaq(this.textContent)">Come funziona la tessera ARCI? Dove si fa?</button>
+          <button class="faq-item" onclick="askFaq(this.textContent)">Orari e prezzi del locale più vicino?</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="nav-btn on" onclick="goTo('s-home')"><svg viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></button>
+      <button class="nav-btn" onclick="switchTab('map',document.querySelectorAll('.tab')[1])"><svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg><span>Mappa</span></button>
+      <button class="nav-btn" onclick="switchTab('ai',document.querySelectorAll('.tab')[2])"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Chiedi</span></button>
+      <button class="nav-btn" onclick="goTo('s-profile')"><div class="badge-wrap"><svg viewBox="0 0 24 24"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><div class="nav-badge">2</div></div><span>Ticket</span></button>
+      <button class="nav-btn" onclick="goTo('s-profile')"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profilo</span></button>
+    </div>
+  </div>
+
+  <!-- DETAIL -->
+  <div class="screen" id="s-detail">
+    <div class="detail-hero" id="detailHero">
+      <div class="back-btn" onclick="goTo('s-home')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></div>
+      <img id="detailHeroImg" src="" alt="" style="display:none" class="detail-hero-img" onerror="this.style.display='none';document.getElementById('detailHeroEmoji').style.display='block'">
+      <div class="detail-hero-overlay"></div>
+      <span id="detailHeroEmoji" class="detail-hero-emoji">🎛️</span>
+    </div>
+    <div class="scroll-body">
+      <div class="detail-body">
+        <div id="detailTag" class="detail-genre"></div>
+        <div class="detail-title" id="detailTitle"></div>
+        <div class="detail-sub" id="detailSub"></div>
+        <div class="detail-rows">
+          <div class="detail-row"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span id="detailDate"></span></div>
+          <div class="detail-row"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span id="detailAddr"></span></div>
+          <div class="detail-row"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span id="detailCost"></span></div>
+          <div class="detail-row" id="detailTesseraRow" style="display:none"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg><span id="detailTessera"></span></div>
+        </div>
+        <div class="divider"></div>
+        <div class="about-text" id="detailAbout"></div>
+        <div class="divider"></div>
+        <a class="ig-detail-btn" id="detailIgLink" href="#" target="_blank">
+          <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          <span id="detailIgHandle">Instagram</span>
+        </a>
+      </div>
+    </div>
+    <div class="ticket-bar">
+      <div>
+        <div class="ticket-price" id="detailPrice"></div>
+        <div class="ticket-sub" id="detailPresaleNote"></div>
+      </div>
+      <button class="buy-btn" id="detailBuyBtn">Acquista</button>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="s-profile">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="back-btn" style="position:static;width:34px;height:34px;background:var(--surface);border:0.5px solid var(--border);cursor:pointer" onclick="goTo('s-home')">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </div>
+        <span style="font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--text);letter-spacing:-0.5px">Profilo</span>
+      </div>
+    </div>
+    <div class="scroll-body">
+      <div style="padding:20px 18px 16px;border-bottom:0.5px solid var(--border)">
+        <div style="width:60px;height:60px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent-text);margin-bottom:12px">GI</div>
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--text)">Giorgia</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px">@giorgia_mi · <span id="profileCity">Milano</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="etag" style="background:rgba(155,140,255,.15);color:#9b8cff">Techno</span>
+          <span class="etag" style="background:rgba(255,107,53,.1);color:#ff6b35">House</span>
+          <span class="etag" style="background:rgba(255,184,48,.12);color:#ffb830">Jazz</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:16px 18px">
+        <div style="background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:14px;text-align:center"><div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text)">12</div><div style="font-size:9px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.5px;font-family:'Syne',sans-serif">Serate</div></div>
+        <div style="background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:14px;text-align:center"><div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text)">5</div><div style="font-size:9px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.5px;font-family:'Syne',sans-serif">Salvate</div></div>
+        <div style="background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:14px;text-align:center"><div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text)">2</div><div style="font-size:9px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.5px;font-family:'Syne',sans-serif">Ticket</div></div>
+      </div>
+      <div style="height:20px"></div>
+    </div>
+    <div class="nav">
+      <button class="nav-btn" onclick="goTo('s-home')"><svg viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></button>
+      <button class="nav-btn"><svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg><span>Mappa</span></button>
+      <button class="nav-btn"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Chiedi</span></button>
+      <button class="nav-btn on"><div class="badge-wrap"><svg viewBox="0 0 24 24"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><div class="nav-badge">2</div></div><span>Ticket</span></button>
+      <button class="nav-btn on"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profilo</span></button>
+    </div>
+  </div>
+
+</div>
+<script>
+const CITY_VENUES={
+  Milano:[
+    {name:'Fabric Club',genre:'Techno',color:'#9b8cff',addr:'Via Pestalozzi 3, Navigli',ig:'fabricmilano',mapX:115,mapY:278},
+    {name:'Volt Club',genre:'House',color:'#ff6b35',addr:'Via Romolo 11, Navigli',ig:'volt_milano',mapX:175,mapY:258},
+    {name:'Alcatraz',genre:'Pop',color:'#ff5fa0',addr:'Via Valtellina 25, Isola',ig:'alcatrazmilano',mapX:80,mapY:92},
+    {name:'Blue Note',genre:'Jazz',color:'#ffb830',addr:'Via Borsieri 37, Isola',ig:'bluenotemilano',mapX:95,mapY:132},
+    {name:'Tunnel Club',genre:'Techno',color:'#9b8cff',addr:'Via Sammartini 30, Centrale',ig:'tunnelmilano',mapX:395,mapY:118},
+    {name:'Rocket',genre:'Techno',color:'#9b8cff',addr:'Alzaia Naviglio Grande 146',ig:'rocketmilano',mapX:155,mapY:272},
+    {name:'Santeria Social Club',genre:'Pop',color:'#ff5fa0',addr:'Via Paladini 8',ig:'santeriasocialclub',mapX:305,mapY:198},
+  ],
+  Roma:[
+    {name:'Goa Club',genre:'Techno',color:'#9b8cff',addr:'Via Libetta 13, Ostiense',ig:'goaclubroma',mapX:200,mapY:250},
+    {name:'Circolo degli Illuminati',genre:'House',color:'#ff6b35',addr:'Via Libetta 1',ig:'circoloilluminati',mapX:260,mapY:240},
+    {name:'Monk Club',genre:'Jazz',color:'#ffb830',addr:'Via Giuseppe Mirri 35',ig:'monkroma',mapX:350,mapY:160},
+    {name:'Init',genre:'Pop',color:'#ff5fa0',addr:'Via Libetta 21, Ostiense',ig:'initroma',mapX:230,mapY:255},
+  ],
+  Torino:[
+    {name:'Hiroshima Mon Amour',genre:'Techno',color:'#9b8cff',addr:'Via Bossoli 83',ig:'hiroshimatorino',mapX:180,mapY:200},
+    {name:'Blah Blah',genre:'House',color:'#ff6b35',addr:'Via Po 21',ig:'blahblahto',mapX:300,mapY:160},
+  ],
+  Firenze:[
+    {name:'Tenax',genre:'Techno',color:'#9b8cff',addr:'Via Pratese 46',ig:'tenaxfirenze',mapX:200,mapY:180},
+    {name:'Manifattura Tabacchi',genre:'House',color:'#ff6b35',addr:'Via delle Cascine 35',ig:'mftabacchi',mapX:280,mapY:220},
+  ],
+  Napoli:[
+    {name:'Arenile di Bagnoli',genre:'House',color:'#ff6b35',addr:'Via Coroglio 14b',ig:'areniledinapoli',mapX:150,mapY:260},
+    {name:'Lanificio 25',genre:'Techno',color:'#9b8cff',addr:'Via Gianturco 25',ig:'lanificio25na',mapX:350,mapY:200},
+  ],
+  Bologna:[
+    {name:'Cassero',genre:'House',color:'#ff6b35',addr:'Via Don Minzoni 18',ig:'casserobo',mapX:240,mapY:190},
+    {name:'Covo Club',genre:'Techno',color:'#9b8cff',addr:'Viale Zagabria 1',ig:'covoclubbo',mapX:360,mapY:230},
+  ],
+};
+const TAG_COLORS={'Techno':'background:rgba(155,140,255,.15);color:#9b8cff','House':'background:rgba(255,107,53,.12);color:#ff6b35','Jazz':'background:rgba(255,184,48,.12);color:#ffb830','Pop':'background:rgba(255,95,160,.12);color:#ff5fa0','R&B':'background:rgba(0,212,160,.1);color:#00d4a0','Aperitivo':'background:rgba(0,212,160,.1);color:#00d4a0'};
+const CITY_MAP_LABELS={
+  Milano:['ISOLA','CENTRO','LAMBRATE','NAVIGLI','PORTA ROMANA'],
+  Roma:['PRATI','CENTRO','PIGNETO','OSTIENSE','TRASTEVERE'],
+  Torino:['CROCETTA','CENTRO','VANCHIGLIA','SAN SALVARIO','LINGOTTO'],
+  Firenze:['OLTRARNO','CENTRO','CAMPO DI MARTE','PERETOLA','COVERCIANO'],
+  Napoli:['BAGNOLI','CENTRO','VOMERO','CHIAIA','POZZUOLI'],
+  Bologna:['NAVILE','CENTRO','SAN DONATO','MAZZINI','SARAGOZZA'],
+};
+
+let events=[], manualEvents=[], activeFilter='all', aiHistory=[], currentCity='Milano';
+const NOW=new Date();
+function fmtDate(d){const days=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];const ms=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];return days[d.getDay()]+' '+d.getDate()+' '+ms[d.getMonth()];}
+function addDays(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r;}
+
+const ANTHROPIC_API_KEY = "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";
+async function callProxy(messages){
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages})
+    });
+    return await res.json();
+  }catch(e){return null;}
+}
+
+async function fetchManualEvents(){
+  try{
+    const res=await fetch('/api/events');
+    if(res.ok){
+      const all=await res.json();
+      manualEvents=all.filter(e=>e.city===currentCity);
+    }
+  }catch(e){
+    const stored=JSON.parse(localStorage.getItem('pulse_events')||'[]');
+    manualEvents=stored.filter(e=>e.city===currentCity);
+  }
+}
+
+async function fetchEvents(){
+  const icon=document.getElementById('refreshIcon');
+  icon.classList.add('spin');
+  document.getElementById('statusText').textContent='Pulse AI cerca serate a '+currentCity+'...';
+  document.getElementById('eventList').innerHTML='<div class="loading-state"><div class="dots"><span></span><span></span><span></span></div>Caricamento serate...</div>';
+  document.getElementById('heroSection').innerHTML='';
+  document.getElementById('listHeader').style.display='none';
+  await fetchManualEvents();
+  updateMapLabels();
+  try{
+    const today=fmtDate(NOW),end=fmtDate(addDays(NOW,7));
+    const prompt=`Sei un esperto di vita notturna. Oggi è ${today}. Genera 7 serate realistiche a ${currentCity} dal ${today} al ${end}. Venue locali reali di ${currentCity}.
+
+Per ogni evento includi TUTTI questi campi JSON:
+name, venue, genre (Techno/House/Jazz/Pop/R&B/Aperitivo), date (es "Ven 6 giu"), time (es "23:00"), price (es "€15" o "Gratis"), tessera (true/false), tesseraNote (se tessera), presale (true/false), presaleUrl, desc (1 frase), about (2-3 frasi), ig (Instagram handle reale senza @), emoji, coverUrl (lascia "" se non sai).
+
+Rispondi SOLO con JSON array valido. Zero markdown.`;
+    const data=await callProxy([{role:'user',content:prompt}]);
+    if(data&&data.content){
+      const raw=data.content.map(b=>b.text||'').join('');
+      const aiEvents=JSON.parse(raw.replace(/```json|```/g,'').trim());
+      events=[...manualEvents,...aiEvents];
+    }else{
+      events=[...manualEvents];
+    }
+    const total=events.length;
+    document.getElementById('statusText').textContent=total+' serate a '+currentCity+' · auto-aggiornamento 30min';
+    renderFeed();renderMapPins();
+  }catch(e){
+    events=[...manualEvents];
+    document.getElementById('statusText').textContent=manualEvents.length+' serate (solo manuali)';
+    if(events.length) renderFeed();
+    else document.getElementById('eventList').innerHTML='<div class="loading-state">Errore caricamento. Premi ↺</div>';
+  }
+  icon.classList.remove('spin');
+}
+
+function updateMapLabels(){
+  const labels=CITY_MAP_LABELS[currentCity]||CITY_MAP_LABELS['Milano'];
+  ['mapLabelTL','mapLabelTC','mapLabelTR','mapLabelBL','mapLabelBR'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(el&&labels[i]) el.textContent=labels[i];
+  });
+}
+
+function getVenues(){return CITY_VENUES[currentCity]||[];}
+function findVenue(name){return getVenues().find(v=>v.name.toLowerCase().includes((name||'').toLowerCase().split(' ')[0].toLowerCase()));}
+
+function renderFeed(){
+  document.getElementById('listHeader').style.display='flex';
+  let filtered=events.filter(e=>{
+    if(activeFilter==='all') return true;
+    if(activeFilter==='free') return e.price==='Gratis'||e.price==='€0';
+    if(activeFilter==='card') return e.tessera;
+    return e.genre===activeFilter;
+  });
+  const heroEl=document.getElementById('heroSection');
+  if(filtered.length>0){
+    const e=filtered[0];
+    const idx=events.indexOf(e);
+    const vc=findVenue(e.venue);
+    const tagStyle=TAG_COLORS[e.genre]||'background:rgba(155,140,255,.15);color:#9b8cff';
+    const igHandle=e.ig||(vc?vc.ig:'');
+    const coverHtml=e.coverUrl
+      ?`<img src="${e.coverUrl}" class="hero-thumb-img" alt="" onerror="this.style.display='none'"><div class="hero-thumb-emoji">${e.emoji||'🎶'}</div>`
+      :`<div class="hero-thumb-emoji">${e.emoji||'🎶'}</div>`;
+    heroEl.innerHTML=`<div class="hero-card" onclick="openDetail(${idx})">
+      <div class="hero-thumb" style="background:${vc?vc.color+'18':'#9b8cff18'}">
+        <div class="hero-badge">In evidenza</div>
+        ${e.manual?'<div class="hero-manual-badge">Verificato</div>':''}
+        ${coverHtml}
+      </div>
+      <div class="hero-body">
+        <div class="hero-genre" style="${tagStyle}">${e.genre}</div>
+        <div class="hero-name">${e.name}</div>
+        <div class="hero-meta">
+          <span><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>${e.venue}</span>
+          <span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${e.date} · ${e.time||''}</span>
+        </div>
+      </div>
+      <div class="hero-footer">
+        <div class="hero-price">${e.price}${e.tessera?'<span style="font-size:10px;color:var(--purple);margin-left:5px;font-family:DM Sans">+ tessera</span>':''}</div>
+        ${igHandle?`<a class="ig-btn" href="https://www.instagram.com/${igHandle}/" target="_blank" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>@${igHandle}</a>`:''}
+      </div>
+    </div>`;
+  }else{heroEl.innerHTML='';}
+  const list=document.getElementById('eventList');
+  const rest=filtered.slice(1);
+  if(!rest.length){list.innerHTML='<div style="padding:8px 0;font-size:12px;color:var(--muted);text-align:center">Nessuna altra serata per questo filtro.</div>';return;}
+  list.innerHTML=rest.map(e=>{
+    const idx=events.indexOf(e);
+    const vc=findVenue(e.venue);
+    const tagStyle=TAG_COLORS[e.genre]||'background:rgba(155,140,255,.15);color:#9b8cff';
+    const igHandle=e.ig||(vc?vc.ig:'');
+    const pills=[];
+    if(e.price==='Gratis'||e.price==='€0') pills.push('<span class="cpill cpill-free">Gratis</span>');
+    else pills.push('<span class="cpill cpill-entry">'+e.price+'</span>');
+    if(e.tessera) pills.push('<span class="cpill cpill-card">'+(e.tesseraNote||'Tessera')+'</span>');
+    if(e.presale) pills.push('<span class="cpill cpill-pre">Presale</span>');
+    if(e.manual) pills.push('<span class="cpill cpill-manual">Verificato</span>');
+    const thumbHtml=e.coverUrl
+      ?`<img src="${e.coverUrl}" class="ethumb-img" alt="" onerror="this.style.display='none'"><span class="ethumb-emoji">${e.emoji||'🎶'}</span>`
+      :`<span class="ethumb-emoji">${e.emoji||'🎶'}</span>`;
+    return `<div class="ecard" onclick="openDetail(${idx})">
+      <div class="ecard-top">
+        <div class="ethumb" style="background:${vc?vc.color+'18':'#9b8cff18'}">${thumbHtml}</div>
+        <div class="einfo">
+          <div class="etag" style="${tagStyle}">${e.genre}</div>
+          <div class="ename">${e.name}</div>
+          <div class="emeta"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>${e.venue}</div>
+          <div class="emeta"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${e.date} · ${e.time||''}</div>
+          <div class="edesc">${e.desc||''}</div>
+        </div>
+      </div>
+      <div class="ecard-bottom">
+        <div class="cpills">${pills.join('')}</div>
+        ${igHandle?`<a class="ig-btn" href="https://www.instagram.com/${igHandle}/" target="_blank" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>@${igHandle}</a>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openDetail(idx){
+  const e=events[idx];if(!e)return;
+  const vc=findVenue(e.venue);
+  const tagStyle=TAG_COLORS[e.genre]||'background:rgba(155,140,255,.15);color:#9b8cff';
+  document.getElementById('detailHero').style.background=vc?vc.color+'18':'#9b8cff18';
+  const img=document.getElementById('detailHeroImg');
+  const emoji=document.getElementById('detailHeroEmoji');
+  if(e.coverUrl){img.src=e.coverUrl;img.style.display='block';emoji.style.display='none';}
+  else{img.style.display='none';emoji.style.display='block';emoji.textContent=e.emoji||'🎶';}
+  const tag=document.getElementById('detailTag');
+  tag.style.cssText=tagStyle+';margin-bottom:8px';tag.textContent=e.genre;
+  document.getElementById('detailTitle').textContent=e.name;
+  document.getElementById('detailSub').textContent=(e.venue||'')+' · '+(e.city||currentCity);
+  document.getElementById('detailDate').textContent=(e.date||'')+' · dalle '+(e.time||'');
+  document.getElementById('detailAddr').textContent=vc?vc.addr:e.venue||'';
+  document.getElementById('detailCost').textContent=e.price+(e.tessera?'':' · Nessuna tessera richiesta');
+  if(e.tessera){document.getElementById('detailTesseraRow').style.display='flex';document.getElementById('detailTessera').textContent='Tessera richiesta: '+(e.tesseraNote||'');}
+  else document.getElementById('detailTesseraRow').style.display='none';
+  document.getElementById('detailAbout').textContent=e.about||e.desc||'';
+  const igHandle=e.ig||(vc?vc.ig:'');
+  document.getElementById('detailIgHandle').textContent='@'+igHandle;
+  document.getElementById('detailIgLink').href='https://www.instagram.com/'+igHandle+'/';
+  document.getElementById('detailPrice').innerHTML=(e.price==='Gratis'?'Gratis':e.price)+(e.price!=='Gratis'?' <span>/ persona</span>':'');
+  document.getElementById('detailPresaleNote').textContent=e.presale?'Presale disponibile':'Acquisto alla cassa';
+  document.getElementById('detailBuyBtn').onclick=()=>{window.open(e.presale&&e.presaleUrl?e.presaleUrl:'https://www.instagram.com/'+igHandle+'/','_blank');};
+  goTo('s-detail');
+}
+
+function renderMapPins(){
+  const pins=document.getElementById('mapPins');pins.innerHTML='';
+  const placed={};
+  events.forEach(e=>{
+    const vc=findVenue(e.venue);if(!vc)return;
+    const key=vc.name;if(placed[key])return;placed[key]=true;
+    const x=vc.mapX,y=vc.mapY;
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('cursor','pointer');
+    const glow=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    glow.setAttribute('cx',x);glow.setAttribute('cy',y);glow.setAttribute('r','14');glow.setAttribute('fill',vc.color+'15');
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r','9');c.setAttribute('fill',vc.color);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',x);t.setAttribute('y',y+3);t.setAttribute('text-anchor','middle');t.setAttribute('font-size','7');t.setAttribute('fill','#0a0a0a');t.setAttribute('font-family','sans-serif');t.setAttribute('font-weight','800');t.textContent=e.genre[0];
+    const lbl=document.createElementNS('http://www.w3.org/2000/svg','text');
+    lbl.setAttribute('x',x);lbl.setAttribute('y',y-17);lbl.setAttribute('text-anchor','middle');lbl.setAttribute('font-size','8');lbl.setAttribute('fill',vc.color);lbl.setAttribute('font-family','sans-serif');lbl.setAttribute('font-weight','700');lbl.textContent=vc.name;
+    g.appendChild(glow);g.appendChild(c);g.appendChild(t);g.appendChild(lbl);
+    const eRef=e,vcRef=vc;
+    g.addEventListener('mouseenter',ev=>showMapTooltip(ev,eRef,vcRef));
+    g.addEventListener('mouseleave',()=>{document.getElementById('mapTooltip').classList.remove('show');});
+    g.addEventListener('click',()=>openDetail(events.indexOf(eRef)));
+    pins.appendChild(g);
+  });
+}
+
+function showMapTooltip(ev,e,vc){
+  const tt=document.getElementById('mapTooltip');
+  const svgEl=document.getElementById('mapSvg');
+  const svgRect=svgEl.getBoundingClientRect();
+  const scaleX=svgRect.width/640,scaleY=svgRect.height/340;
+  let tx=vc.mapX*scaleX+16,ty=vc.mapY*scaleY-10;
+  if(tx+240>svgRect.width)tx=vc.mapX*scaleX-250;
+  if(ty+110>svgRect.height)ty=vc.mapY*scaleY-130;
+  const igHandle=e.ig||vc.ig;
+  tt.innerHTML=`<div class="tt-title">${e.name}</div>
+    <div class="tt-row"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>${vc.addr}</div>
+    <div class="tt-row"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${e.date} · ${e.time||''}</div>
+    <div class="tt-row"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>${e.price}${e.tessera?' · '+(e.tesseraNote||'tessera'):''}</div>
+    <a class="tt-ig" href="https://www.instagram.com/${igHandle}/" target="_blank"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>@${igHandle}</a>`;
+  tt.style.left=tx+'px';tt.style.top=ty+'px';tt.classList.add('show');
+}
+
+function setCity(city,el){
+  currentCity=city;
+  document.querySelectorAll('.city-chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('profileCity').textContent=city;
+  aiHistory=[];
+  filterChip(document.querySelector('.chip'),'all');
+  fetchEvents();
+}
+
+function filterChip(el,val){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  if(el)el.classList.add('on');
+  activeFilter=val||'all';
+  if(events.length)renderFeed();
+}
+
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  if(el)el.classList.add('on');
+  ['feed','map','ai'].forEach(p=>{document.getElementById('pane-'+p).style.display=p===id?'block':'none';});
+}
+
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+async function runAiQuery(){
+  const q=document.getElementById('aiInput').value.trim();
+  if(!q)return;
+  await callAi(q);
+  document.getElementById('aiInput').value='';
+}
+async function askFaq(q){document.getElementById('aiInput').value=q;await callAi(q);}
+async function callAi(question){
+  const box=document.getElementById('aiAnswer');
+  box.innerHTML='<div class="dots" style="justify-content:flex-start"><span></span><span></span><span></span></div>';
+  const ctx=events.length?'Serate Pulse a '+currentCity+':\n'+events.map(e=>`- ${e.name} @ ${e.venue} (${e.date}, ${e.price}${e.tessera?', tessera: '+e.tesseraNote:', no tessera'}${e.presale?', presale':''})`).join('\n'):'Nessun dato.';
+  try{
+    const data=await callProxy([...aiHistory,{role:'user',content:`Sei Pulse AI, esperto di vita notturna a ${currentCity}. Rispondi in italiano, max 4 righe, tono diretto. Dati: ${ctx}\n\nDomanda: ${question}`}]);
+    if(data&&data.content){
+      const ans=data.content.map(b=>b.text||'').join('');
+      aiHistory.push({role:'user',content:question},{role:'assistant',content:ans});
+      if(aiHistory.length>12)aiHistory=aiHistory.slice(-12);
+      box.textContent=ans;
+    }else{box.textContent='Servizio temporaneamente non disponibile.';}
+  }catch(e){box.textContent='Errore. Controlla la connessione.';}
+}
+
+function refreshAll(){aiHistory=[];fetchEvents();}
+document.getElementById('aiInput').addEventListener('keydown',e=>{if(e.key==='Enter')runAiQuery();});
+fetchEvents();
+setInterval(fetchEvents,1800000);
+</script>
+</body>
+</html>
